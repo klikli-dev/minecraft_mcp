@@ -22,12 +22,15 @@ public final class Bridge implements AutoCloseable {
     private final ExecutorService workers = Executors.newVirtualThreadPerTaskExecutor();
     private final BlockingQueue<Request> requests = new ArrayBlockingQueue<>(64);
     private final Jobs jobs;
+    public record InstanceInfo(String instanceId, String key, String name, String gameDir, long pid, String loader, String mcVersion) { }
     private volatile byte[] token;
     private volatile boolean enabled;
+    private volatile InstanceInfo instanceInfo;
 
-    Bridge(String host, int port, String token, boolean enabled, String version, Jobs jobs) throws IOException {
+    Bridge(String host, int port, String token, boolean enabled, String version, InstanceInfo instanceInfo, Jobs jobs) throws IOException {
         this.jobs = jobs;
         this.version = version;
+        this.instanceInfo = instanceInfo;
         setToken(token);
         this.enabled = enabled;
         server = HttpServer.create(new InetSocketAddress(host, port), 16);
@@ -35,6 +38,8 @@ public final class Bridge implements AutoCloseable {
         // Start without routes so a failed settings save can close the bound socket.
         server.start();
     }
+    public int boundPort() { return server.getAddress().getPort(); }
+    public void setInstanceInfo(InstanceInfo info) { this.instanceInfo = info; }
     Bridge acceptRequests() {
         server.createContext("/", this::handle);
         return this;
@@ -76,7 +81,21 @@ public final class Bridge implements AutoCloseable {
             if (x.getRequestHeaders().containsKey("Origin")) { send(x, 403, error("Browser requests are not accepted")); return; }
             String path = x.getRequestURI().getPath();
             if (path.equals("/status") && x.getRequestMethod().equals("GET")) {
-                send(x, 200, Map.of("version", version, "enabled", enabled)); return;
+                Map<String, Object> body = new LinkedHashMap<>();
+                body.put("version", version);
+                body.put("enabled", enabled);
+                body.put("activeTasks", Arrays.stream(jobs.all()).filter(Job::isLive).count());
+                InstanceInfo info = this.instanceInfo;
+                if (info != null) {
+                    body.put("instanceId", info.instanceId());
+                    body.put("key", info.key());
+                    body.put("name", info.name());
+                    body.put("gameDir", info.gameDir());
+                    body.put("pid", info.pid());
+                    body.put("loader", info.loader());
+                    body.put("mcVersion", info.mcVersion());
+                }
+                send(x, 200, body); return;
             }
             if (path.equals("/output") && x.getRequestMethod().equals("GET")) {
                 Map<String,String> q = query(x.getRequestURI().getRawQuery());

@@ -3,6 +3,7 @@ package minecraft.mcp;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
@@ -16,7 +17,10 @@ import net.neoforged.neoforge.event.GameShuttingDownEvent;
 @Mod(value = "minecraft_mcp", dist = Dist.CLIENT)
 public final class NeoForgeClient {
     public NeoForgeClient(IEventBus modBus, ModContainer container) {
-        var client = new MinecraftMcpClient(FMLPaths.CONFIGDIR.get(), container.getModInfo().getVersion().toString());
+        String mcVersion = ModList.get().getModContainerById("minecraft")
+            .map(c -> c.getModInfo().getVersion().toString()).orElse("unknown");
+        var client = new MinecraftMcpClient(FMLPaths.CONFIGDIR.get(), FMLPaths.GAMEDIR.get(), "neoforge", mcVersion,
+            container.getModInfo().getVersion().toString());
         var key = ClientPlatform.settingsKey();
         modBus.addListener((RegisterKeyMappingsEvent event) -> event.register(key));
         container.registerExtensionPoint(IConfigScreenFactory.class, (mc, parent) -> new SettingsScreen(parent, client));

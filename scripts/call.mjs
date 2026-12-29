@@ -7,8 +7,8 @@ const client = new Client({name: 'minecraft-mcp-cli', version: '0.1.0'});
 const transport = new StdioClientTransport({
   command: process.execPath,
   args: [fileURLToPath(new URL('../src/server.mjs', import.meta.url))],
-  env: Object.fromEntries(['MINECRAFT_MCP_URL', 'MINECRAFT_MCP_TOKEN']
-    .filter(key => process.env[key]).map(key => [key, process.env[key]])),
+  env: Object.fromEntries(Object.entries(process.env)
+    .filter(([key, val]) => key.startsWith('MINECRAFT_MCP_') && val !== undefined)),
   stderr: 'inherit'
 });
 try {

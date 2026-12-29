@@ -48,26 +48,32 @@ public final class SettingsScreen extends Screen {
             field("Name color", draft.nameColor, left, y+101, value -> draft.nameColor = value);
             field("Message color", draft.messageColor, left, y+125, value -> draft.messageColor = value);
         } else {
-            field("Port", portText, left, y+29, value -> portText = value);
-            EditBox token = field("Token", draft.token, left, y+53, value -> draft.token = value);
-            button("Copy token", left, y+79, 150, b -> minecraft.keyboardHandler.setClipboard(token.getValue()));
-            button("Generate token", left+160, y+79, 150, b -> token.setValue(ClientConfig.newToken()));
-            toggle("Auto-start", left, y+105, () -> draft.autoStart, value -> draft.autoStart = value);
-            toggle("Allow remote", left, y+129, () -> draft.allowRemote, value -> draft.allowRemote = value)
+            field("Instance", draft.instanceName, left, y+29, value -> draft.instanceName = value);
+            field("Port", portText, left, y+53, value -> portText = value);
+            EditBox token = field("Token", draft.token, left, y+77, value -> draft.token = value);
+            button("Copy token", left, y+103, 150, b -> minecraft.keyboardHandler.setClipboard(token.getValue()));
+            button("Generate token", left+160, y+103, 150, b -> token.setValue(ClientConfig.newToken()));
+            toggleHalf("Auto-start", left, y+129, 150, () -> draft.autoStart, value -> draft.autoStart = value);
+            toggleHalf("Auto-port", left+160, y+129, 150, () -> draft.autoPort, value -> draft.autoPort = value)
+                .setTooltip(Tooltip.create(Component.literal("On: pick the next free port automatically if the configured port is already in use.")));
+            toggle("Allow remote", left, y+153, () -> draft.allowRemote, value -> draft.allowRemote = value)
                 .setTooltip(Tooltip.create(Component.literal("On: listen on all IPv4 interfaces. Your token is still required. Use a trusted network or encrypted tunnel.")));
         }
-        button("Apply", left, y+157, 150, b -> {
+        button("Apply", left, y+179, 150, b -> {
             if (!readPort()) return;
             try { owner.apply(draft); error = "Saved"; }
             catch (Exception e) { error = e.getMessage(); }
         });
-        button("Done", left+160, y+157, 150, b -> onClose());
+        button("Done", left+160, y+179, 150, b -> onClose());
     }
     private Button button(String label, int x, int y, int width, Button.OnPress action) {
         return addRenderableWidget(Button.builder(Component.literal(label), action).bounds(x, y, width, 20).build());
     }
     private Button toggle(String label, int x, int y, BooleanSupplier get, Consumer<Boolean> set) {
-        return button(label + ": " + (get.getAsBoolean() ? "on" : "off"), x, y, 310, b -> {
+        return toggleHalf(label, x, y, 310, get, set);
+    }
+    private Button toggleHalf(String label, int x, int y, int width, BooleanSupplier get, Consumer<Boolean> set) {
+        return button(label + ": " + (get.getAsBoolean() ? "on" : "off"), x, y, width, b -> {
             set.accept(!get.getAsBoolean());
             b.setMessage(Component.literal(label + ": " + (get.getAsBoolean() ? "on" : "off")));
         });

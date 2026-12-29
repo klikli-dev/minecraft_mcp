@@ -2,6 +2,10 @@
 
 `console.log`, `.info/.warn/.error/.debug` and `print` go to MCP; `Chat.log` goes to the game. Top-level `return`/`await` and Node built-ins are not supplied. Java calls are trusted local code with the player's OS privileges.
 
+## Multi-instance routing
+
+Each MCP session can bind to a specific Minecraft client with `select_instance({instance, wait_ms})`, or rely on automatic workspace matching (`cwd` / MCP `roots`) when the game directory is inside the agent's workspace. `execute` remembers which instance issued each `task` ID so `read_output` and `stop` route to that same instance automatically. Pass `instance` explicitly on any tool call to override.
+
 ## Files and arguments
 
 For `build.js` in the MCP server's working directory:

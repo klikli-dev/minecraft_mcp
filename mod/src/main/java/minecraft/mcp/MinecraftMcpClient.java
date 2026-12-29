@@ -17,6 +17,7 @@ import com.jsmacrosce.jsmacros.core.event.impl.EventCustom;
 import com.jsmacrosce.jsmacros.core.language.BaseScriptContext;
 import com.jsmacrosce.jsmacros.core.language.BaseWrappedException.GuestLocation;
 import java.io.*;
+import java.net.BindException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
@@ -27,28 +28,63 @@ public final class MinecraftMcpClient {
     public static MinecraftMcpClient INSTANCE;
     private final String version;
     private final Path configPath;
+    private final Path gameDir;
+    private final String loader;
+    private final String mcVersion;
+    private final String instanceId = UUID.randomUUID().toString();
+    private final InstanceRegistry registry = new InstanceRegistry();
     private ClientConfig config;
+    private ClientConfig activeConfig;
+    private Bridge.InstanceInfo activeInfo;
     private final Bridge.Jobs jobs = new Bridge.Jobs();
     private Bridge bridge;
     private String startupError;
     private String prelude, bootstrap;
     private boolean openSettings;
 
-    MinecraftMcpClient(Path configDir, String version) {
+    MinecraftMcpClient(Path configDir, Path gameDir, String loader, String mcVersion, String version) {
         this.configPath = configDir.resolve("minecraft_mcp.json");
+        this.gameDir = InstanceRegistry.canonicalize(gameDir);
+        this.loader = loader;
+        this.mcVersion = mcVersion;
         this.version = version;
         INSTANCE = this;
         try {
-            var loader = getClass().getClassLoader();
-            prelude = IOUtils.resourceToString("minecraft-mcp-prelude.js", StandardCharsets.UTF_8, loader);
-            bootstrap = IOUtils.resourceToString("minecraft-mcp-bootstrap.js", StandardCharsets.UTF_8, loader);
+            var resLoader = getClass().getClassLoader();
+            prelude = IOUtils.resourceToString("minecraft-mcp-prelude.js", StandardCharsets.UTF_8, resLoader);
+            bootstrap = IOUtils.resourceToString("minecraft-mcp-bootstrap.js", StandardCharsets.UTF_8, resLoader);
             config = ClientConfig.load(configPath);
         } catch (Exception e) { startupError = e.getMessage(); config = new ClientConfig(); LOG.error("Could not load Minecraft MCP settings", e); }
     }
+    private Bridge.InstanceInfo computeInfo(ClientConfig effective) {
+        String name = InstanceRegistry.deriveName(gameDir, effective.instanceName);
+        String key = InstanceRegistry.computeKey(gameDir, name);
+        return new Bridge.InstanceInfo(instanceId, key, name, gameDir.toString(), ProcessHandle.current().pid(), loader, mcVersion);
+    }
+    private Bridge bindBridge(ClientConfig effective, Bridge.InstanceInfo info, boolean enabled) throws IOException {
+        if (effective.port == 0 || !effective.autoPort) {
+            return new Bridge(effective.bindHost(), effective.port, effective.token, enabled, version, info, jobs);
+        }
+        int maxPort = Math.min(65535, effective.port + 99);
+        for (int p = effective.port; p <= maxPort; p++) {
+            try {
+                return new Bridge(effective.bindHost(), p, effective.token, enabled, version, info, jobs);
+            } catch (BindException e) {
+                if (p == maxPort) break;
+            }
+        }
+        return new Bridge(effective.bindHost(), 0, effective.token, enabled, version, info, jobs);
+    }
     void start() {
         if (startupError == null) try {
-            bridge = new Bridge(config.bindHost(), config.port, config.token, config.autoStart, version, jobs).acceptRequests();
-        } catch (IOException e) { startupError = e.getMessage(); LOG.error("Could not start Minecraft MCP listener", e); }
+            ClientConfig effective = config.withRuntimeOverrides();
+            Bridge.InstanceInfo info = computeInfo(effective);
+            bridge = bindBridge(effective, info, effective.autoStart).acceptRequests();
+            activeConfig = effective;
+            activeInfo = info;
+            try { registry.publish(info, bridge.boundPort(), effective.token, version); }
+            catch (IOException e) { LOG.warn("Could not publish Minecraft MCP instance registry entry", e); }
+        } catch (Exception e) { startupError = e.getMessage(); LOG.error("Could not start Minecraft MCP listener", e); }
     }
     void tick(boolean settingsPressed) {
         if (settingsPressed || openSettings) {
@@ -72,31 +108,50 @@ public final class MinecraftMcpClient {
     }
     public ClientConfig config() { return config.copy(); }
     public boolean enabled() { return bridge != null && bridge.isEnabled(); }
-    public String connectionStatus() { return bridge == null ? "Not listening: " + startupError : config.bindHost() + ":" + config.port + " — " + (enabled() ? "Agent enabled" : "Player control"); }
+    public String connectionStatus() {
+        if (bridge == null) return "Not listening: " + startupError;
+        String host = activeConfig != null ? activeConfig.bindHost() : config.bindHost();
+        String label = activeInfo != null ? " (" + activeInfo.name() + ")" : "";
+        return host + ":" + bridge.boundPort() + label + " — " + (enabled() ? "Agent enabled" : "Player control");
+    }
     public void setEnabled(boolean enabled) { if (bridge != null) bridge.setEnabled(enabled); if (!enabled) stopAll(); }
     public void apply(ClientConfig next) throws IOException {
         next.validate();
-        boolean enabled = bridge == null ? next.autoStart : bridge.isEnabled();
-        boolean rebind = bridge == null || next.port != config.port || next.allowRemote != config.allowRemote;
+        ClientConfig effective = next.withRuntimeOverrides();
+        Bridge.InstanceInfo info = computeInfo(effective);
+        ClientConfig prevEffective = activeConfig != null ? activeConfig : config;
+        boolean enabled = bridge == null ? effective.autoStart : bridge.isEnabled();
+        boolean rebind = bridge == null
+            || effective.port != prevEffective.port
+            || effective.allowRemote != prevEffective.allowRemote
+            || (effective.autoPort != prevEffective.autoPort && bridge.boundPort() != effective.port);
         // A wildcard and loopback listener cannot share the same port. Release it
         // before changing scope; restore the old listener if binding or saving fails.
-        boolean released = bridge != null && next.port == config.port && next.allowRemote != config.allowRemote;
+        boolean released = bridge != null && effective.port == prevEffective.port && effective.allowRemote != prevEffective.allowRemote;
         if (released) { bridge.close(); bridge = null; }
         Bridge replacement = null;
         try {
-            if (rebind) replacement = new Bridge(next.bindHost(), next.port, next.token, enabled, version, jobs);
+            if (rebind) replacement = bindBridge(effective, info, enabled);
             next.save(configPath);
         } catch (IOException e) {
             if (replacement != null) replacement.close();
             if (released) {
-                try { bridge = new Bridge(config.bindHost(), config.port, config.token, enabled, version, jobs).acceptRequests(); }
+                try { bridge = bindBridge(prevEffective, activeInfo != null ? activeInfo : info, enabled).acceptRequests(); }
                 catch (IOException restoreError) { startupError = restoreError.getMessage(); e.addSuppressed(restoreError); }
             }
             throw e;
         }
         if (replacement != null) { if (bridge != null) bridge.close(); bridge = replacement.acceptRequests(); }
-        else bridge.setToken(next.token);
-        config = next.copy(); startupError = null;
+        else {
+            bridge.setToken(effective.token);
+            bridge.setInstanceInfo(info);
+        }
+        config = next.copy();
+        activeConfig = effective;
+        activeInfo = info;
+        startupError = null;
+        try { registry.publish(info, bridge.boundPort(), effective.token, version); }
+        catch (IOException e) { LOG.warn("Could not publish Minecraft MCP instance registry entry", e); }
     }
     private record Status(boolean enabled, String version, long activeTasks) { }
     private Status status() {
@@ -221,5 +276,5 @@ public final class MinecraftMcpClient {
         FKeyBind keys = new FKeyBind(JsMacrosClient.clientCore);
         for (String key : new ArrayList<>(keys.getPressedKeys())) keys.releaseKey(key);
     }
-    void close() { try { stopAll(); } finally { if (bridge != null) bridge.close(); bridge = null; } }
+    void close() { try { stopAll(); } finally { registry.unregister(); if (bridge != null) bridge.close(); bridge = null; } }
 }

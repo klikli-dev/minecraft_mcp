@@ -15,8 +15,10 @@ import net.fabricmc.loader.api.FabricLoader;
 public final class FabricClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
         var loader = FabricLoader.getInstance();
-        var client = new MinecraftMcpClient(loader.getConfigDir(), loader.getModContainer("minecraft_mcp")
-            .orElseThrow().getMetadata().getVersion().getFriendlyString());
+        String mcVersion = loader.getModContainer("minecraft")
+            .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("unknown");
+        var client = new MinecraftMcpClient(loader.getConfigDir(), loader.getGameDir(), "fabric", mcVersion,
+            loader.getModContainer("minecraft_mcp").orElseThrow().getMetadata().getVersion().getFriendlyString());
         //? if >=26.1 {
         var key = KeyMappingHelper.registerKeyMapping(ClientPlatform.settingsKey());
         //?} else {

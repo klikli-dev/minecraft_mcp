@@ -5,6 +5,14 @@ description: Control and inspect the player's real Minecraft client through MCP,
 
 # Minecraft MCP
 
+## Multiple Minecraft instances
+
+When multiple agents or Minecraft clients run on the same machine, each mod instance auto-selects a free port and registers itself under a persistent name (from `MINECRAFT_MCP_INSTANCE`, the F8 **Instance** field, or its mod/game directory).
+
+- Call `list_instances` to see running games, their `name`, `key`, `gameDir`, and whether another agent session is using them.
+- Call `select_instance({instance: "<name>", wait_ms: 30000})` after launching Minecraft (for example `MINECRAFT_MCP_INSTANCE=mod-a ./gradlew runClient`) to wait for it to boot and bind your session persistently. The binding survives game restarts even if the port changes.
+- Pass `instance` on any tool call (`execute`, `read_output`, `stop`, `screenshot`, `chat`) to target a specific instance directly.
+
 ## Observe and control
 
 Inspect the player's state when the task depends on it. Use `screenshot` when the view matters; the tool displays the image directly. Report useful milestones with `chat` in the user's language. If the connection fails, report the error and ask the player to check F8 or `/mcp config`.
@@ -19,7 +27,7 @@ If the user asks to take over, use `stop` to end any tasks controlling the playe
 
 ## Write and reuse scripts
 
-Use `execute({code: "…"})` for short snippets and `execute({file: "build.js"})` for substantial scripts. Write scripts in your working directory. Pass an absolute path when the MCP server uses a different working directory. Run bundled utilities directly and copy them only to change their logic.
+Use `execute({code: "…"})` for short snippets and `execute({file: "build.js"})` for substantial scripts. Write scripts in your working directory. Pass an absolute path when the MCP server uses a different working directory. Run bundled utilities directly and copy them only to change their logic. When this skill is loaded over MCP (`skill://minecraft-mcp/SKILL.md`) instead of from disk, read bundled helpers like `scripts/inspect.js` via `resources/read` and pass their contents to `execute({code})`.
 
 Return short JSON observations instead of Java object dumps. Keep durable state in files. Use `mcp.mainThread(fn)` for game-thread mutations or a consistent snapshot of related state; keep tick waits and long work outside the callback.
 
