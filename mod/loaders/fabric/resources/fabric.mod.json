@@ -5,7 +5,7 @@
   "name": "Minecraft MCP",
   "description": "Control your Minecraft client with JsMacrosCE scripts, screenshots and player takeover.",
   "authors": ["Mak"],
-  "contact": {"homepage": "https://github.com/MakkCH"},
+  "contact": {"homepage": "https://github.com/klikli-dev/minecraft_mcp", "sources": "https://github.com/klikli-dev/minecraft_mcp", "issues": "https://github.com/klikli-dev/minecraft_mcp/issues"},
   "license": "MIT",
   "icon": "assets/minecraft_mcp/icon.png",
   "environment": "client",

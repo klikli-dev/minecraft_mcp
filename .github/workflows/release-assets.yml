@@ -1,0 +1,113 @@
+name: Build and attach release assets
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build and attach assets to (defaults to current ref)
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-mod:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mcProfile: ['1.21.5', '1.21.8', '1.21.10', '1.21.11', '26.1', '26.2', '26.3']
+        loader: ['fabric', 'neoforge']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-java@v4
+        id: jdk21
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-java@v4
+        id: jdk25
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build mod (${{ matrix.mcProfile }}-${{ matrix.loader }})
+        run: |
+          chmod +x gradlew
+          ./gradlew build \
+            -PmcProfile=${{ matrix.mcProfile }} \
+            -Ploader=${{ matrix.loader }} \
+            -Porg.gradle.java.installations.paths="${{ steps.jdk21.outputs.path }},${{ steps.jdk25.outputs.path }}"
+      - name: Stage and verify mod JAR
+        run: |
+          mkdir -p dist-jars
+          shopt -s nullglob
+          jars=()
+          for f in mod/versions/*/build/libs/minecraft-mcp-*.jar; do
+            case "$f" in
+              *-sources.jar|*-dev.jar) continue ;;
+              *) jars+=("$f") ;;
+            esac
+          done
+          if [ "${#jars[@]}" -ne 1 ]; then
+            echo "Expected exactly 1 mod JAR, found ${#jars[@]}: ${jars[*]}" >&2
+            exit 1
+          fi
+          VERSION=$(grep -E '^version=' gradle.properties | cut -d= -f2 | tr -d '\r')
+          JAR="${jars[0]}"
+          if [ "${{ matrix.loader }}" = "fabric" ]; then
+            unzip -p "$JAR" fabric.mod.json | grep -F "\"version\": \"${VERSION}\""
+          else
+            unzip -p "$JAR" META-INF/neoforge.mods.toml | grep -F "version=\"${VERSION}\""
+          fi
+          cp "$JAR" dist-jars/
+          ls -la dist-jars/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mod-${{ matrix.mcProfile }}-${{ matrix.loader }}
+          path: dist-jars/*.jar
+          if-no-files-found: error
+
+  publish-assets:
+    needs: [build-mod]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: mod-*
+          merge-multiple: true
+          path: release-assets
+      - name: Pack agent bundle and generate SHA256SUMS
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          PACK_FILE=$(npm pack --pack-destination release-assets | tail -n 1)
+          mv "release-assets/${PACK_FILE}" "release-assets/minecraft-mcp-${VERSION}.tgz"
+          cd release-assets
+          JAR_COUNT=$(ls -1 minecraft-mcp-*.jar | wc -l)
+          if [ "$JAR_COUNT" -ne 14 ]; then
+            echo "Expected 14 mod JARs, found $JAR_COUNT" >&2
+            ls -la
+            exit 1
+          fi
+          LC_ALL=C sha256sum minecraft-mcp-*.jar "minecraft-mcp-${VERSION}.tgz" > SHA256SUMS
+          cat SHA256SUMS
+      - name: Upload assets to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ github.event.release.tag_name || inputs.tag || github.ref_name }}"
+          gh release upload "$TAG" release-assets/* --clobber --repo "${{ github.repository }}"

@@ -4,10 +4,10 @@
 <h1 align="center">Minecraft MCP</h1>
 <p align="center">讓 AI Agent 操作你的 Minecraft 客戶端，隨時用 <code>/mcp stop</code> 接手。</p>
 <p align="center">
-  <a href="https://www.npmjs.com/package/@makkch/minecraft-mcp"><img src="https://img.shields.io/npm/v/%40makkch%2Fminecraft-mcp?style=flat-square&amp;color=3f7d49" alt="npm version" /></a>
+  <a href="https://www.npmjs.com/package/@klikli-dev/minecraft-mcp"><img src="https://img.shields.io/npm/v/%40klikli-dev%2Fminecraft-mcp?style=flat-square&amp;color=3f7d49" alt="npm version" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-586069?style=flat-square" alt="License: MIT" /></a>
-  <a href="https://github.com/MakkCH/minecraft_mcp/releases"><img src="https://img.shields.io/badge/loader-Fabric%20%7C%20NeoForge-8b7355?style=flat-square" alt="Fabric and NeoForge" /></a>
-  <a href="#remote-連線"><img src="https://img.shields.io/badge/MCP-stdio-315b7d?style=flat-square" alt="MCP: stdio" /></a>
+  <a href="https://github.com/klikli-dev/minecraft_mcp/releases"><img src="https://img.shields.io/badge/loader-Fabric%20%7C%20NeoForge-8b7355?style=flat-square" alt="Fabric and NeoForge" /></a>
+  <a href="#remote-連線"><img src="https://img.shields.io/badge/MCP-stdio%20%7C%20HTTP-315b7d?style=flat-square" alt="MCP: stdio | HTTP" /></a>
 </p>
 <p align="center">
   <a href="README.md">English</a> · <a href="README.zh-Hant.md">繁體中文</a><br />
@@ -86,14 +86,15 @@ Banner 場景由 GPT-6 Astra 使用 Minecraft MCP 在 Minecraft 中搭建並拍�
 
 ### 1. 安裝模組
 
-1. 到 [GitHub Releases](https://github.com/MakkCH/minecraft_mcp/releases) 下載對應 Minecraft 版本的模組 JAR（不要選 `-sources.jar`）。
-2. 把它和 JsMacrosCE 放進遊戲的 `mods/` 資料夾。
-3. 啟動遊戲，按 **F8** 開啟設定畫面。
-4. 複製畫面上的 **token**，記下 **port**（通常是 `28473`），下面第 3 步會用到。
+模組 JAR 以 **GitHub Release 附件** 形式發布（未上架至 Modrinth 或 CurseForge）。
+
+1. 到 [最新 GitHub Release](https://github.com/klikli-dev/minecraft_mcp/releases/latest) 下載對應 Minecraft 版本與載入器的模組 JAR（`minecraft-mcp-<版本>+<組別>-<載入器>.jar`，例如 `minecraft-mcp-0.6.1+26.3-fabric.jar`，不要選 `-sources.jar`）。每個 Release 頁面皆附有下載表格，列出對應的 **JsMacrosCE** 與選用的 **Baritone** JAR 及 `SHA256SUMS`。請確認模組與 `@klikli-dev/minecraft-mcp` 的前兩段版本號一致（`0.6.x`，勿混用上游 `0.5.x` 模組 JAR）。
+2. 把它和 **JsMacrosCE**（建議 2.3.0；支援 2.2.0）以及 **Fabric API**（Fabric 端）放進遊戲的 `mods/` 資料夾。
+3. 啟動遊戲。本機實例會自動註冊至 `~/.minecraft_mcp/instances/`，若 `28473` 已被佔用也會自動挑選可用 port；因此本機遊玩時按 **F8** 複製 **token** 和 **port** 為選用，僅在遠端連線或固定單一端點時需要。
 
 設定畫面也可以用 `/mcp config` 開啟；裝了 [Mod Menu](https://modrinth.com/mod/modmenu) 的話，還可以從 Mods → Minecraft MCP → Configure 進入。F8 可以在遊戲的控制設定裡改綁。
 
-畫面上還能調整：**Allow remote**（預設關閉）、是否自動啟動、聊天欄的 `[AGENT]` 標籤、名稱和顏色。
+畫面上還能調整：持久化的 **Instance** 名稱、**Auto-port**（預設開啟）、**Allow remote**（預設關閉）、是否自動啟動、聊天欄的 `[AGENT]` 標籤、名稱和顏色。
 
 <details>
 <summary>找不到 <code>mods/</code> 資料夾？</summary>
@@ -109,7 +110,7 @@ Banner 場景由 GPT-6 Astra 使用 Minecraft MCP 在 Minecraft 中搭建並拍�
 ### 2. 安裝 Skill
 
 ```sh
-npx skills add MakkCH/minecraft_mcp --skill minecraft-mcp -g
+npx skills add klikli-dev/minecraft_mcp --skill minecraft-mcp -g
 ```
 
 依提示選擇你的 Agent。也可以直接指定：`-a codex`、`-a claude-code` 或 `-a cursor`。`-g` 表示裝到使用者層級，所有專案都能用；不加則只裝到目前專案。
@@ -128,7 +129,7 @@ npx skills add MakkCH/minecraft_mcp --skill minecraft-mcp -g
 ```toml
 [mcp_servers.minecraft_mcp]
 command = "npx"
-args = ["-y", "@makkch/minecraft-mcp@latest"]
+args = ["-y", "@klikli-dev/minecraft-mcp@latest"]
 
 [mcp_servers.minecraft_mcp.env]
 MINECRAFT_MCP_TOKEN = "YOUR_TOKEN"
@@ -145,7 +146,7 @@ MINECRAFT_MCP_URL = "http://127.0.0.1:28473/"
 ```sh
 claude mcp add --env MINECRAFT_MCP_TOKEN=YOUR_TOKEN \
   --env MINECRAFT_MCP_URL=http://127.0.0.1:28473/ --transport stdio --scope user minecraft_mcp \
-  -- npx -y @makkch/minecraft-mcp@latest
+  -- npx -y @klikli-dev/minecraft-mcp@latest
 ```
 
 </details>
@@ -160,7 +161,7 @@ Cursor 加到 `~/.cursor/mcp.json` 或專案的 `.cursor/mcp.json`；Claude Desk
   "mcpServers": {
     "minecraft_mcp": {
       "command": "npx",
-      "args": ["-y", "@makkch/minecraft-mcp@latest"],
+      "args": ["-y", "@klikli-dev/minecraft-mcp@latest"],
       "env": {
         "MINECRAFT_MCP_TOKEN": "YOUR_TOKEN",
         "MINECRAFT_MCP_URL": "http://127.0.0.1:28473/"
@@ -180,14 +181,14 @@ Cursor 加到 `~/.cursor/mcp.json` 或專案的 `.cursor/mcp.json`；Claude Desk
 | 名稱 | `minecraft_mcp` |
 | 傳輸方式 | `stdio` |
 | 執行程式 | `npx` |
-| 參數 | `-y` 和 `@makkch/minecraft-mcp@latest`（兩個獨立參數） |
+| 參數 | `-y` 和 `@klikli-dev/minecraft-mcp@latest`（兩個獨立參數） |
 | 環境變數 | `MINECRAFT_MCP_TOKEN`、`MINECRAFT_MCP_URL` |
 
 </details>
 
 幾點提醒：
 
-- `npx -y @makkch/minecraft-mcp@latest` 是給 MCP 客戶端執行的。自己在終端跑它，只會得到一個等待輸入的程序。
+- `npx -y @klikli-dev/minecraft-mcp@latest` 是給 MCP 客戶端執行的。自己在終端跑它，只會得到一個等待輸入的程序。
 - 要固定 MCP server 版本，請將套件名稱後的 `latest` 換成與模組[相容](#版本與相容性)的版本號。
 - token 等同於遊戲的控制權，不要提交到共用的儲存庫。
 
@@ -269,7 +270,7 @@ ssh -N -L 38473:127.0.0.1:28473 user@game-host
 
 | 元件 | 做法 |
 | --- | --- |
-| 模組 | 從 [Releases](https://github.com/MakkCH/minecraft_mcp/releases) 下載新 JAR，關閉遊戲後替換 `mods/` 裡的舊檔 |
+| 模組 | 從 [GitHub Releases](https://github.com/klikli-dev/minecraft_mcp/releases/latest) 下載新 JAR，關閉遊戲後替換 `mods/` 裡的舊檔 |
 | MCP server（npm） | 用 `@latest` 的話，重啟 MCP 連線即可；固定版本的話，先改設定裡的版本號 |
 | Skill | `npx skills update minecraft-mcp -g`（專案層級安裝改用 `-p`） |
 | 壓縮檔 | 替換解壓後的資料夾，重啟 MCP 連線 |

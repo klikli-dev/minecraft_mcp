@@ -7,7 +7,7 @@
   <a href="https://www.npmjs.com/package/@klikli-dev/minecraft-mcp"><img src="https://img.shields.io/npm/v/%40klikli-dev%2Fminecraft-mcp?style=flat-square&amp;color=3f7d49" alt="npm version" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-586069?style=flat-square" alt="License: MIT" /></a>
   <a href="https://github.com/klikli-dev/minecraft_mcp/releases"><img src="https://img.shields.io/badge/loader-Fabric%20%7C%20NeoForge-8b7355?style=flat-square" alt="Fabric and NeoForge" /></a>
-  <a href="#remote-connection"><img src="https://img.shields.io/badge/MCP-stdio-315b7d?style=flat-square" alt="MCP: stdio" /></a>
+  <a href="#remote-connection"><img src="https://img.shields.io/badge/MCP-stdio%20%7C%20HTTP-315b7d?style=flat-square" alt="MCP: stdio | HTTP" /></a>
 </p>
 <p align="center">
   <a href="README.md">English</a> · <a href="README.zh-Hant.md">繁體中文</a><br />
@@ -84,14 +84,15 @@ We recommend running the agent, MCP server, and Minecraft on the same computer.
 
 ### 1. Install the mod
 
-1. Download the mod JAR for your Minecraft version from [GitHub Releases](https://github.com/klikli-dev/minecraft_mcp/releases) (not the `-sources.jar`).
-2. Put it in your game's `mods/` folder together with JsMacrosCE.
-3. Launch the game and press **F8** to open the settings screen.
-4. Copy the **token** and note the **port** (normally `28473`). You need both in step 3.
+The mod JARs are distributed as **GitHub Release assets** (not on Modrinth or CurseForge).
+
+1. Download the mod JAR for your Minecraft version and loader (`minecraft-mcp-<version>+<group>-<loader>.jar`, e.g. `minecraft-mcp-0.6.1+26.3-fabric.jar`, not `-sources.jar`) from the [latest GitHub Release](https://github.com/klikli-dev/minecraft_mcp/releases/latest). Each release page includes a download table with matching **JsMacrosCE** and optional **Baritone** JARs plus `SHA256SUMS`. Make sure the mod and `@klikli-dev/minecraft-mcp` share the same first two version numbers (`0.6.x` — do not use upstream `0.5.x` mod JARs).
+2. Put it in your game's `mods/` folder together with **JsMacrosCE** (2.3.0 recommended; 2.2.0 supported) and **Fabric API** (on Fabric).
+3. Launch the game. Local instances auto-register in `~/.minecraft_mcp/instances/` and automatically pick a free port if `28473` is already in use, so pressing **F8** to copy the **token** and **port** is optional for local play and only needed for remote connections or pinning a specific endpoint.
 
 `/mcp config` opens the same screen. So does Mods → Minecraft MCP → Configure if you have [Mod Menu](https://modrinth.com/mod/modmenu). F8 can be rebound in Minecraft's Controls settings.
 
-The screen also lets you enable **Allow remote** (off by default), configure automatic startup, and customize the `[AGENT]` chat tag, name, and colors.
+The screen also lets you set a persistent **Instance** name, toggle **Auto-port** (on by default) and **Allow remote** (off by default), configure automatic startup, and customize the `[AGENT]` chat tag, name, and colors.
 
 <details>
 <summary>Where is my <code>mods/</code> folder?</summary>
@@ -298,7 +299,7 @@ Scripts run with the full permissions of the Minecraft process. Connect only tru
 
 | Component | How |
 | --- | --- |
-| Mod | Download the new JAR from [Releases](https://github.com/klikli-dev/minecraft_mcp/releases), close the game, replace the old file in `mods/` |
+| Mod | Download the new JAR from [GitHub Releases](https://github.com/klikli-dev/minecraft_mcp/releases/latest), close the game, replace the old file in `mods/` |
 | MCP server (npm) | With `@latest`, restart the MCP connection. If pinned, change the version number in your configuration first |
 | Skill | `npx skills update minecraft-mcp -g` (use `-p` for a project-level install) |
 | Archive | Replace the extracted folder and restart the MCP connection |
