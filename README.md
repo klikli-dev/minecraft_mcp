@@ -51,21 +51,17 @@ The banner scene was built and captured in Minecraft by GPT-6 Astra using Minecr
 
 Choose the `-fabric` or `-neoforge` JAR for your Minecraft version group (`minecraft-mcp-<version>+<group>-<loader>.jar`).
 
-| Minecraft Java Edition | JAR group |
-| --- | --- |
-| 1.21.5 | 1.21.5 |
-| 1.21.8 | 1.21.8 |
-| 1.21.10 | 1.21.10 |
-| 1.21.11 | 1.21.11 |
-| 26.1, 26.1.1, 26.1.2 | 26.1 |
-| 26.2 | 26.2 |
-| 26.3 | 26.3 |
+| Minecraft Java Edition | JAR group | JsMacros |
+| --- | --- | --- |
+| 1.21.1 | 1.21.1 | JsMacros `1.9.3-beta` |
+| 26.1, 26.1.1, 26.1.2 | 26.1.2 | JsMacrosCE `2.4.1` (2.2.0–2.4.x supported) |
+| 26.4, 26.4.1 | 26.4 | JsMacrosCE `2.4.1` (2.4.0+ supported) |
 
 | Component | Requirement |
 | --- | --- |
-| Loader | Fabric Loader 0.19.5+ with Fabric API, or NeoForge for your Minecraft version |
-| Java | Java 21 for 1.21.x, Java 25 for 26.x |
-| JsMacrosCE | [2.3.0](https://github.com/JsMacrosCE/JsMacros/releases/tag/v2.3.0) recommended. [2.2.0](https://github.com/JsMacrosCE/JsMacros/releases/tag/v2.2.0) is also supported. Choose the JAR for your Minecraft version and loader. Use the 26.1.2 JAR for the 26.1 group |
+| Loader | Fabric Loader 0.16.14+ (`1.21.1`), 0.19.5+ (`26.1.2`), or 0.20.1+ (`26.4`) with Fabric API, or NeoForge for your Minecraft version |
+| Java | Java 21 for 1.21.1, Java 25 for 26.x |
+| JsMacros | [JsMacrosCE 2.4.1](https://github.com/JsMacrosCE/JsMacros/releases/tag/v2.4.1) for `26.1.2` / `26.4` (2.2.0+ supported on `26.1.2`, 2.4.0+ on `26.4`), or [JsMacros 1.9.3-beta](https://modrinth.com/mod/jsmacros/version/XENmpt7G) for `1.21.1` |
 | Node.js | 22+ for the MCP server; 22.20+ for [Skills CLI](https://github.com/vercel-labs/skills) |
 | Agent | Codex, Claude Code, Claude Desktop, Cursor, or any client with stdio MCP support |
 | Baritone | Optional, strongly recommended for navigation and resource gathering |
@@ -86,8 +82,8 @@ We recommend running the agent, MCP server, and Minecraft on the same computer.
 
 The mod JARs are distributed as **GitHub Release assets** (not on Modrinth or CurseForge).
 
-1. Download the mod JAR for your Minecraft version and loader (`minecraft-mcp-<version>+<group>-<loader>.jar`, e.g. `minecraft-mcp-0.6.1+26.3-fabric.jar`, not `-sources.jar`) from the [latest GitHub Release](https://github.com/klikli-dev/minecraft_mcp/releases/latest). Each release page includes a download table with matching **JsMacrosCE** and optional **Baritone** JARs plus `SHA256SUMS`. Make sure the mod and `@klikli-dev/minecraft-mcp` share the same first two version numbers (`0.6.x` — do not use upstream `0.5.x` mod JARs).
-2. Put it in your game's `mods/` folder together with **JsMacrosCE** (2.3.0 recommended; 2.2.0 supported) and **Fabric API** (on Fabric).
+1. Download the mod JAR for your Minecraft version and loader (`minecraft-mcp-<version>+<group>-<loader>.jar`, e.g. `minecraft-mcp-0.6.2+26.4-fabric.jar`, not `-sources.jar`) from the [latest GitHub Release](https://github.com/klikli-dev/minecraft_mcp/releases/latest). Each release page includes a download table with matching **JsMacros** / **JsMacrosCE** and optional **Baritone** JARs plus `SHA256SUMS`. Make sure the mod and `@klikli-dev/minecraft-mcp` share the same first two version numbers (`0.6.x` — do not use upstream `0.5.x` mod JARs).
+2. Put it in your game's `mods/` folder together with **JsMacrosCE 2.4.1** (for `26.1.2` / `26.4`) or **JsMacros 1.9.3-beta** (for `1.21.1`), plus **Fabric API** (on Fabric).
 3. Launch the game. Local instances auto-register in `~/.minecraft_mcp/instances/` and automatically pick a free port if `28473` is already in use, so pressing **F8** to copy the **token** and **port** is optional for local play and only needed for remote connections or pinning a specific endpoint.
 
 `/mcp config` opens the same screen. So does Mods → Minecraft MCP → Configure if you have [Mod Menu](https://modrinth.com/mod/modmenu). F8 can be rebound in Minecraft's Controls settings.
@@ -332,14 +328,14 @@ assets/               Icons, README media, gallery projects
 
 ### Build the mod
 
-Stonecutter shares the mod source across both loaders and seven Minecraft targets. Run Gradle with JDK 25. Install JDK 21 as well for 1.21.x builds.
+Stonecutter shares the mod source across both loaders and three Minecraft targets (`1.21.1`, `26.1.2`, `26.4`). Run Gradle with JDK 25. Install JDK 21 as well for `1.21.1` builds.
 
 ```sh
-./gradlew build -PmcProfile=1.21.8 -Ploader=fabric
-./gradlew build -PmcProfile=26.3 -Ploader=neoforge
+./gradlew build -PmcProfile=1.21.1 -Ploader=fabric
+./gradlew build -PmcProfile=26.4 -Ploader=neoforge
 ```
 
-Use `gradlew.bat` on Windows. JARs appear in `mod/versions/<Minecraft>-<loader>/build/libs/`. The 26.1 group uses the 26.1.2 build directory.
+Use `gradlew.bat` on Windows. JARs appear in `mod/versions/<Minecraft>-<loader>/build/libs/`.
 
 ### Package the agent bundle
 

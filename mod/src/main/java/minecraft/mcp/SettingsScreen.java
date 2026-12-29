@@ -90,15 +90,23 @@ public final class SettingsScreen extends Screen {
             error = ""; return true;
         } catch (NumberFormatException e) { error = "Port must be a number"; return false; }
     }
-    //? if >=26.1 {
-    @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    //? if >=26.4 {
+    @Override public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+        graphics.centeredText(font, title, width/2, 14, 0xFFFFFFFF);
+        graphics.centeredText(font, owner.connectionStatus(), width/2, 29, 0xFFAAAAAA);
+        for (Label label : labels) graphics.text(font, label.text, label.x, label.y, 0xFFFFFFFF);
+        if (!error.isEmpty()) graphics.centeredText(font, error, width/2, height-13, error.equals("Saved") ? 0xFF55FF55 : 0xFFFF5555);
+    }
+    //?} else if >=26.1 {
+    /*@Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
         graphics.centeredText(font, title, width/2, 14, 0xFFFFFFFF);
         graphics.centeredText(font, owner.connectionStatus(), width/2, 29, 0xFFAAAAAA);
         for (Label label : labels) graphics.text(font, label.text, label.x, label.y, 0xFFFFFFFF);
         if (!error.isEmpty()) graphics.centeredText(font, error, width/2, height-13, error.equals("Saved") ? 0xFF55FF55 : 0xFFFF5555);
     }
-    //?} else {
+    *///?} else {
     /*@Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         super.render(graphics, mouseX, mouseY, delta);
         graphics.drawCenteredString(font, title, width/2, 14, 0xFFFFFFFF);

@@ -36,8 +36,10 @@ final class ClientPlatform {
     static void capture(Consumer<NativeImage> callback) {
         //? if >=26.2 {
         Screenshot.takeScreenshot(Minecraft.getInstance().gameRenderer.mainRenderTarget(), callback);
-        //?} else {
+        //?} else if >=26.1 {
         /*Screenshot.takeScreenshot(Minecraft.getInstance().getMainRenderTarget(), callback);
+        *///?} else {
+        /*callback.accept(Screenshot.takeScreenshot(Minecraft.getInstance().getMainRenderTarget()));
         *///?}
     }
 }

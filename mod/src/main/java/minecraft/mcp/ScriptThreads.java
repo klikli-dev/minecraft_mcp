@@ -2,7 +2,11 @@ package minecraft.mcp;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.server.IntegratedServer;
+//? if >=26.1 {
 import com.jsmacrosce.jsmacros.core.MethodWrapper;
+//?} else {
+/*import xyz.wagyourtail.jsmacros.core.MethodWrapper;
+*///?}
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
 

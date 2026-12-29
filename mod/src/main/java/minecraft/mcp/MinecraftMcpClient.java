@@ -11,11 +11,19 @@ import org.lwjgl.stb.STBIWriteCallback;
 import org.lwjgl.system.MemoryUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+//? if >=26.1 {
 import com.jsmacrosce.jsmacros.client.JsMacrosClient;
 import com.jsmacrosce.jsmacros.client.api.library.impl.FKeyBind;
 import com.jsmacrosce.jsmacros.core.event.impl.EventCustom;
 import com.jsmacrosce.jsmacros.core.language.BaseScriptContext;
 import com.jsmacrosce.jsmacros.core.language.BaseWrappedException.GuestLocation;
+//?} else {
+/*import xyz.wagyourtail.jsmacros.client.JsMacros;
+import xyz.wagyourtail.jsmacros.client.api.library.impl.FKeyBind;
+import xyz.wagyourtail.jsmacros.core.event.impl.EventCustom;
+import xyz.wagyourtail.jsmacros.core.language.BaseScriptContext;
+import xyz.wagyourtail.jsmacros.core.language.BaseWrappedException.GuestLocation;
+*///?}
 import java.io.*;
 import java.net.BindException;
 import java.nio.charset.StandardCharsets;
@@ -178,8 +186,14 @@ public final class MinecraftMcpClient {
                     String code = req.get("code").getAsString();
                     JsonObject args = req.has("args") ? req.getAsJsonObject("args") : new JsonObject();
                     Bridge.Job job = jobs.create(req.has("keep_alive") && req.get("keep_alive").getAsBoolean());
+                    //? if >=26.1 {
                     var core = JsMacrosClient.clientCore;
-                    EventCustom event = new EventCustom(core, "MinecraftMcpExecute"); event.putObject("job", job); event.putString("args", args.toString());
+                    EventCustom event = new EventCustom(core, "MinecraftMcpExecute");
+                    //?} else {
+                    /*var core = JsMacros.core;
+                    EventCustom event = new EventCustom("MinecraftMcpExecute");
+                    *///?}
+                    event.putObject("job", job); event.putString("args", args.toString());
                     event.putString("runtime", prelude); event.putString("code", code);
                     File file = req.has("file") && !req.get("file").isJsonNull() ? new File(req.get("file").getAsString()) : null;
                     try {
@@ -214,7 +228,12 @@ public final class MinecraftMcpClient {
         // JsMacros supplies structured locations and ends the stack at Context.eval.
         // Only location paths are formatted; exception messages are left untouched.
         var result = new StringBuilder();
-        for (var frame = JsMacrosClient.clientCore.wrapException(error); frame != null; frame = frame.next) {
+        //? if >=26.1 {
+        var core = JsMacrosClient.clientCore;
+        //?} else {
+        /*var core = JsMacros.core;
+        *///?}
+        for (var frame = core.wrapException(error); frame != null; frame = frame.next) {
             if (!result.isEmpty()) result.append("\n   ");
             result.append(frame.message);
             if (frame.location instanceof GuestLocation location) {
@@ -233,9 +252,25 @@ public final class MinecraftMcpClient {
                 try (image; var writer = STBIWriteCallback.create((context, data, size) -> {
                     for (int i = 0; i < size; i++) jpeg.write(MemoryUtil.memGetByte(data + i));
                 })) {
+                    //? if >=26.1 {
                     var pixels = MemoryUtil.memByteBuffer(image.getPointer(), image.getWidth() * image.getHeight() * image.format().components());
                     if (STBImageWrite.stbi_write_jpg_to_func(writer, 0L, image.getWidth(), image.getHeight(), image.format().components(), pixels, 75) == 0)
                         throw new IOException("JPEG encoding failed");
+                    //?} else {
+                    /*int w = image.getWidth(), h = image.getHeight();
+                    var rgb = MemoryUtil.memAlloc(w * h * 3);
+                    try {
+                        for (int y = 0; y < h; y++) {
+                            for (int x = 0; x < w; x++) {
+                                int abgr = image.getPixelRGBA(x, y);
+                                rgb.put((byte) (abgr & 0xFF)).put((byte) ((abgr >> 8) & 0xFF)).put((byte) ((abgr >> 16) & 0xFF));
+                            }
+                        }
+                        rgb.flip();
+                        if (STBImageWrite.stbi_write_jpg_to_func(writer, 0L, w, h, 3, rgb, 75) == 0)
+                            throw new IOException("JPEG encoding failed");
+                    } finally { MemoryUtil.memFree(rgb); }
+                    *///?}
                     String data = Base64.getEncoder().encodeToString(jpeg.toByteArray());
                     request.complete(Map.of("mimeType", "image/jpeg", "data", data));
                 } catch (Exception e) { request.complete(Bridge.error(e.toString())); }
@@ -263,8 +298,10 @@ public final class MinecraftMcpClient {
         try {
             if (ctx != null && !ctx.isContextClosed()) {
                 try {
+                    //? if >=26.1 {
                     ctx.beginScriptStop();
                     ctx.removeScriptListeners();
+                    //?}
                 } finally { ctx.closeContext(); }
             }
         } finally { job.stopped(cancelled); }
@@ -273,7 +310,11 @@ public final class MinecraftMcpClient {
         for (Bridge.Job job : jobs.all()) {
             try { stopJob(job); } catch (Throwable e) { LOG.warn("Task cleanup failed", e); }
         }
+        //? if >=26.1 {
         FKeyBind keys = new FKeyBind(JsMacrosClient.clientCore);
+        //?} else {
+        /*FKeyBind keys = new FKeyBind();
+        *///?}
         for (String key : new ArrayList<>(keys.getPressedKeys())) keys.releaseKey(key);
     }
     void close() { try { stopAll(); } finally { registry.unregister(); if (bridge != null) bridge.close(); bridge = null; } }

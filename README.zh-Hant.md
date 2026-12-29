@@ -53,21 +53,17 @@ Banner 場景由 GPT-6 Astra 使用 Minecraft MCP 在 Minecraft 中搭建並拍�
 
 依 Minecraft 版本組別和載入器選擇對應的 JAR（`minecraft-mcp-<版本>+<組別>-<載入器>.jar`）。
 
-| Minecraft Java 版 | JAR 組別 |
-| --- | --- |
-| 1.21.5 | 1.21.5 |
-| 1.21.8 | 1.21.8 |
-| 1.21.10 | 1.21.10 |
-| 1.21.11 | 1.21.11 |
-| 26.1、26.1.1、26.1.2 | 26.1 |
-| 26.2 | 26.2 |
-| 26.3 | 26.3 |
+| Minecraft Java 版 | JAR 組別 | JsMacros |
+| --- | --- | --- |
+| 1.21.1 | 1.21.1 | JsMacros `1.9.3-beta` |
+| 26.1、26.1.1、26.1.2 | 26.1.2 | JsMacrosCE `2.4.1`（支援 2.2.0–2.4.x） |
+| 26.4、26.4.1 | 26.4 | JsMacrosCE `2.4.1`（支援 2.4.0+） |
 
 | 元件 | 需求 |
 | --- | --- |
-| 載入器 | Fabric Loader 0.19.5+ 和 Fabric API，或對應遊戲版本的 NeoForge |
-| Java | 1.21.x 用 Java 21，26.x 用 Java 25 |
-| JsMacrosCE | 建議安裝 [2.3.0](https://github.com/JsMacrosCE/JsMacros/releases/tag/v2.3.0)，也支援 [2.2.0](https://github.com/JsMacrosCE/JsMacros/releases/tag/v2.2.0)。選擇符合 Minecraft 版本和載入器的 JAR。26.1 系列使用 26.1.2 的 JAR |
+| 載入器 | Fabric Loader 0.16.14+（`1.21.1`）、0.19.5+（`26.1.2`）或 0.20.1+（`26.4`）搭配 Fabric API，或對應遊戲版本的 NeoForge |
+| Java | 1.21.1 用 Java 21，26.x 用 Java 25 |
+| JsMacros | `26.1.2` / `26.4` 建議安裝 [JsMacrosCE 2.4.1](https://github.com/JsMacrosCE/JsMacros/releases/tag/v2.4.1)（`26.1.2` 支援 2.2.0+，`26.4` 支援 2.4.0+）；`1.21.1` 使用 [JsMacros 1.9.3-beta](https://modrinth.com/mod/jsmacros/version/XENmpt7G) |
 | Node.js | MCP server 需要 22+；[Skills CLI](https://github.com/vercel-labs/skills) 需要 22.20+ |
 | Agent | Codex、Claude Code、Claude Desktop、Cursor，或任何支援 stdio MCP 的客戶端 |
 | Baritone | 選用，強烈建議安裝，供 Agent 尋路及採集資源 |
@@ -88,8 +84,8 @@ Banner 場景由 GPT-6 Astra 使用 Minecraft MCP 在 Minecraft 中搭建並拍�
 
 模組 JAR 以 **GitHub Release 附件** 形式發布（未上架至 Modrinth 或 CurseForge）。
 
-1. 到 [最新 GitHub Release](https://github.com/klikli-dev/minecraft_mcp/releases/latest) 下載對應 Minecraft 版本與載入器的模組 JAR（`minecraft-mcp-<版本>+<組別>-<載入器>.jar`，例如 `minecraft-mcp-0.6.1+26.3-fabric.jar`，不要選 `-sources.jar`）。每個 Release 頁面皆附有下載表格，列出對應的 **JsMacrosCE** 與選用的 **Baritone** JAR 及 `SHA256SUMS`。請確認模組與 `@klikli-dev/minecraft-mcp` 的前兩段版本號一致（`0.6.x`，勿混用上游 `0.5.x` 模組 JAR）。
-2. 把它和 **JsMacrosCE**（建議 2.3.0；支援 2.2.0）以及 **Fabric API**（Fabric 端）放進遊戲的 `mods/` 資料夾。
+1. 到 [最新 GitHub Release](https://github.com/klikli-dev/minecraft_mcp/releases/latest) 下載對應 Minecraft 版本與載入器的模組 JAR（`minecraft-mcp-<版本>+<組別>-<載入器>.jar`，例如 `minecraft-mcp-0.6.2+26.4-fabric.jar`，不要選 `-sources.jar`）。每個 Release 頁面皆附有下載表格，列出對應的 **JsMacros** / **JsMacrosCE** 與選用的 **Baritone** JAR 及 `SHA256SUMS`。請確認模組與 `@klikli-dev/minecraft-mcp` 的前兩段版本號一致（`0.6.x`，勿混用上游 `0.5.x` 模組 JAR）。
+2. 把它和 **JsMacrosCE 2.4.1**（`26.1.2` / `26.4`）或 **JsMacros 1.9.3-beta**（`1.21.1`），以及 **Fabric API**（Fabric 端）放進遊戲的 `mods/` 資料夾。
 3. 啟動遊戲。本機實例會自動註冊至 `~/.minecraft_mcp/instances/`，若 `28473` 已被佔用也會自動挑選可用 port；因此本機遊玩時按 **F8** 複製 **token** 和 **port** 為選用，僅在遠端連線或固定單一端點時需要。
 
 設定畫面也可以用 `/mcp config` 開啟；裝了 [Mod Menu](https://modrinth.com/mod/modmenu) 的話，還可以從 Mods → Minecraft MCP → Configure 進入。F8 可以在遊戲的控制設定裡改綁。
@@ -303,14 +299,14 @@ assets/               圖示、README 素材、展示項目
 
 ### 建置模組
 
-Stonecutter 共用兩個載入器和七組 Minecraft 版本的原始碼。以 JDK 25 執行 Gradle，建置 1.21.x 時也需要 JDK 21。
+Stonecutter 共用兩個載入器和三組 Minecraft 版本（`1.21.1`、`26.1.2`、`26.4`）的原始碼。以 JDK 25 執行 Gradle，建置 `1.21.1` 時也需要 JDK 21。
 
 ```sh
-./gradlew build -PmcProfile=1.21.8 -Ploader=fabric
-./gradlew build -PmcProfile=26.3 -Ploader=neoforge
+./gradlew build -PmcProfile=1.21.1 -Ploader=fabric
+./gradlew build -PmcProfile=26.4 -Ploader=neoforge
 ```
 
-Windows 用 `gradlew.bat`。JAR 位於 `mod/versions/<Minecraft>-<loader>/build/libs/`。26.1 組的建置目錄名為 26.1.2。
+Windows 用 `gradlew.bat`。JAR 位於 `mod/versions/<Minecraft>-<loader>/build/libs/`。
 
 ### 打包 Agent 套件
 

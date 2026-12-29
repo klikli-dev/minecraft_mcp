@@ -2,7 +2,11 @@ package minecraft.mcp;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+//? if >=26.1 {
 import com.jsmacrosce.jsmacros.core.language.BaseScriptContext;
+//?} else {
+/*import xyz.wagyourtail.jsmacros.core.language.BaseScriptContext;
+*///?}
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import java.io.*;

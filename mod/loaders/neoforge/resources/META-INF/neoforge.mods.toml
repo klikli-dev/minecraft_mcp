@@ -17,8 +17,8 @@ versionRange="${minecraftRange}"
 side="CLIENT"
 
 [[dependencies.minecraft_mcp]]
-modId="jsmacrosce"
+modId="${jsmacrosModId}"
 type="required"
-versionRange="[${ceMinVersion},${ceNextMinor})"
+versionRange="${jsmacrosNeoForgeRange}"
 ordering="AFTER"
 side="CLIENT"

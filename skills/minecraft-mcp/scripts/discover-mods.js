@@ -11,10 +11,16 @@ if (modId === null) {
   if (!info) throw new Error('Mod not installed: ' + modId);
   const result = {id: String(info.getId()), version: version(info), loader: fabric ? 'Fabric' : 'NeoForge', description: String(info.getDescription())};
   if (modId === 'minecraft') {
-    const target = ['26.1', '26.1.1'].includes(result.version) ? '26.1.2' : result.version;
+    const target = ['26.1', '26.1.1'].includes(result.version) ? '26.1.2'
+      : result.version === '26.4.1' ? '26.4'
+      : result.version;
     const ce = Client.getMod('jsmacrosce');
-    const ceMinor = ce ? version(ce).match(/^(\d+\.\d+)\.\d+/)?.[1] : undefined;
-    result.apiReference = `https://jsmacrosce.com/${ceMinor ?? '2.3'}.0/${target}/index.md`;
+    if (ce) {
+      const ceMinor = version(ce).match(/^(\d+\.\d+)\.\d+/)?.[1];
+      result.apiReference = `https://jsmacrosce.com/${ceMinor ?? '2.4'}.0/${target}/index.md`;
+    } else if (Client.getMod('jsmacros')) {
+      result.apiReference = 'https://jsmacros.wagyourtail.xyz/';
+    }
   }
   if (fabric) {
     const container = Java.type('net.fabricmc.loader.api.FabricLoader').getInstance().getModContainer(modId).get();

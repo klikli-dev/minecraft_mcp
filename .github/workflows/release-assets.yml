@@ -19,18 +19,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mcProfile: ['1.21.5', '1.21.8', '1.21.10', '1.21.11', '26.1', '26.2', '26.3']
+        mcProfile: ['1.21.1', '26.1.2', '26.4']
         loader: ['fabric', 'neoforge']
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.tag || github.ref }}
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         id: jdk21
         with:
           distribution: temurin
           java-version: '21'
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         id: jdk25
         with:
           distribution: temurin
@@ -98,8 +98,8 @@ jobs:
           mv "release-assets/${PACK_FILE}" "release-assets/minecraft-mcp-${VERSION}.tgz"
           cd release-assets
           JAR_COUNT=$(ls -1 minecraft-mcp-*.jar | wc -l)
-          if [ "$JAR_COUNT" -ne 14 ]; then
-            echo "Expected 14 mod JARs, found $JAR_COUNT" >&2
+          if [ "$JAR_COUNT" -ne 6 ]; then
+            echo "Expected 6 mod JARs, found $JAR_COUNT" >&2
             ls -la
             exit 1
           fi
