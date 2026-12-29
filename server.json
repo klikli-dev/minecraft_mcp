@@ -1,25 +1,25 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.MakkCH/minecraft-mcp",
+  "name": "io.github.klikli-dev/minecraft-mcp",
   "description": "Control a Minecraft client with the Minecraft MCP mod and JsMacrosCE.",
   "repository": {
-    "url": "https://github.com/MakkCH/minecraft_mcp",
+    "url": "https://github.com/klikli-dev/minecraft_mcp",
     "source": "github"
   },
-  "version": "0.5.1",
+  "version": "0.6.0",
   "packages": [
     {
       "registryType": "npm",
-      "identifier": "@makkch/minecraft-mcp",
-      "version": "0.5.1",
+      "identifier": "@klikli-dev/minecraft-mcp",
+      "version": "0.6.0",
       "transport": {
         "type": "stdio"
       },
       "environmentVariables": [
         {
           "name": "MINECRAFT_MCP_TOKEN",
-          "description": "Token shown in the Minecraft MCP mod settings (F8).",
-          "isRequired": true,
+          "description": "Token shown in the Minecraft MCP mod settings (F8). Optional for local auto-discovered instances.",
+          "isRequired": false,
           "isSecret": true,
           "format": "string"
         },

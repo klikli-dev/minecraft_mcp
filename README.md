@@ -4,9 +4,9 @@
 <h1 align="center">Minecraft MCP</h1>
 <p align="center">Let an AI agent play in your Minecraft client. Take over with <code>/mcp stop</code>.</p>
 <p align="center">
-  <a href="https://www.npmjs.com/package/@makkch/minecraft-mcp"><img src="https://img.shields.io/npm/v/%40makkch%2Fminecraft-mcp?style=flat-square&amp;color=3f7d49" alt="npm version" /></a>
+  <a href="https://www.npmjs.com/package/@klikli-dev/minecraft-mcp"><img src="https://img.shields.io/npm/v/%40klikli-dev%2Fminecraft-mcp?style=flat-square&amp;color=3f7d49" alt="npm version" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-586069?style=flat-square" alt="License: MIT" /></a>
-  <a href="https://github.com/MakkCH/minecraft_mcp/releases"><img src="https://img.shields.io/badge/loader-Fabric%20%7C%20NeoForge-8b7355?style=flat-square" alt="Fabric and NeoForge" /></a>
+  <a href="https://github.com/klikli-dev/minecraft_mcp/releases"><img src="https://img.shields.io/badge/loader-Fabric%20%7C%20NeoForge-8b7355?style=flat-square" alt="Fabric and NeoForge" /></a>
   <a href="#remote-connection"><img src="https://img.shields.io/badge/MCP-stdio-315b7d?style=flat-square" alt="MCP: stdio" /></a>
 </p>
 <p align="center">
@@ -84,7 +84,7 @@ We recommend running the agent, MCP server, and Minecraft on the same computer.
 
 ### 1. Install the mod
 
-1. Download the mod JAR for your Minecraft version from [GitHub Releases](https://github.com/MakkCH/minecraft_mcp/releases) (not the `-sources.jar`).
+1. Download the mod JAR for your Minecraft version from [GitHub Releases](https://github.com/klikli-dev/minecraft_mcp/releases) (not the `-sources.jar`).
 2. Put it in your game's `mods/` folder together with JsMacrosCE.
 3. Launch the game and press **F8** to open the settings screen.
 4. Copy the **token** and note the **port** (normally `28473`). You need both in step 3.
@@ -107,7 +107,7 @@ The screen also lets you enable **Allow remote** (off by default), configure aut
 ### 2. Install the Skill
 
 ```sh
-npx skills add MakkCH/minecraft_mcp --skill minecraft-mcp -g
+npx skills add klikli-dev/minecraft_mcp --skill minecraft-mcp -g
 ```
 
 Pick your agent when prompted, or name it directly with `-a codex`, `-a claude-code`, or `-a cursor`. The `-g` flag installs the Skill for all your projects. Leave it out to install for the current project only.
@@ -116,7 +116,40 @@ If your client has no Skill support, give the agent [SKILL.md](skills/minecraft-
 
 ### 3. Add the MCP server
 
-Add a **stdio** MCP server in your agent client, using the token from step 1 and the game's URL. The URL defaults to `http://127.0.0.1:28473/`; if F8 shows a different port, change the port in the URL.
+Add a **stdio** or **Streamable HTTP** MCP server in your agent client. Local Minecraft instances auto-register themselves in `~/.minecraft_mcp/instances/`, so `MINECRAFT_MCP_TOKEN` and `MINECRAFT_MCP_URL` are **optional** for local play (still required for remote games or pinning a single endpoint).
+
+<details open>
+<summary>OpenCode (multi-agent stdio or shared Streamable HTTP)</summary>
+
+**Option A — Shared `stdio` config** (each OpenCode agent spawns its own MCP process and binds to its own Minecraft instance):
+
+```json
+{
+  "mcp": {
+    "minecraft_mcp": {
+      "type": "local",
+      "command": ["npx", "-y", "@klikli-dev/minecraft-mcp@latest"]
+    }
+  }
+}
+```
+
+**Option B — Single shared Streamable HTTP server** (`npx -y @klikli-dev/minecraft-mcp@latest --http --port 28472`):
+
+```json
+{
+  "mcp": {
+    "minecraft_mcp": {
+      "type": "remote",
+      "url": "http://127.0.0.1:28472/mcp"
+    }
+  }
+}
+```
+
+Each agent can start its own mod client with a distinct name (for example `MINECRAFT_MCP_INSTANCE=mod-a ./gradlew runClient`) and call `select_instance({ instance: "mod-a", wait_ms: 30000 })`. The mod automatically picks a free port if `28473` is already in use, and the MCP server also serves `skills/minecraft-mcp` over MCP (`io.modelcontextprotocol/skills`).
+
+</details>
 
 <details open>
 <summary>Codex</summary>
@@ -126,7 +159,7 @@ Add this to `~/.codex/config.toml`. If a `minecraft_mcp` entry already exists, e
 ```toml
 [mcp_servers.minecraft_mcp]
 command = "npx"
-args = ["-y", "@makkch/minecraft-mcp@latest"]
+args = ["-y", "@klikli-dev/minecraft-mcp@latest"]
 
 [mcp_servers.minecraft_mcp.env]
 MINECRAFT_MCP_TOKEN = "YOUR_TOKEN"
@@ -143,7 +176,7 @@ MINECRAFT_MCP_URL = "http://127.0.0.1:28473/"
 ```sh
 claude mcp add --env MINECRAFT_MCP_TOKEN=YOUR_TOKEN \
   --env MINECRAFT_MCP_URL=http://127.0.0.1:28473/ --transport stdio --scope user minecraft_mcp \
-  -- npx -y @makkch/minecraft-mcp@latest
+  -- npx -y @klikli-dev/minecraft-mcp@latest
 ```
 
 </details>
@@ -158,7 +191,7 @@ For Cursor, add this to `~/.cursor/mcp.json` or your project's `.cursor/mcp.json
   "mcpServers": {
     "minecraft_mcp": {
       "command": "npx",
-      "args": ["-y", "@makkch/minecraft-mcp@latest"],
+      "args": ["-y", "@klikli-dev/minecraft-mcp@latest"],
       "env": {
         "MINECRAFT_MCP_TOKEN": "YOUR_TOKEN",
         "MINECRAFT_MCP_URL": "http://127.0.0.1:28473/"
@@ -178,14 +211,14 @@ For Cursor, add this to `~/.cursor/mcp.json` or your project's `.cursor/mcp.json
 | Name | `minecraft_mcp` |
 | Transport | `stdio` |
 | Command | `npx` |
-| Arguments | `-y` and `@makkch/minecraft-mcp@latest` (two separate arguments) |
+| Arguments | `-y` and `@klikli-dev/minecraft-mcp@latest` (two separate arguments) |
 | Environment | `MINECRAFT_MCP_TOKEN`, `MINECRAFT_MCP_URL` |
 
 </details>
 
 Good to know:
 
-- `npx -y @makkch/minecraft-mcp@latest` is meant to be run by your MCP client. Run it yourself in a terminal and you only get a process waiting for input.
+- `npx -y @klikli-dev/minecraft-mcp@latest` is meant to be run by your MCP client. Run it yourself in a terminal and you only get a process waiting for input.
 - To pin the MCP server, replace `latest` in the package specifier with a version number that is [compatible](#versions-and-compatibility) with your mod.
 - The token gives control of your game. Keep it out of shared repositories.
 
@@ -265,7 +298,7 @@ Scripts run with the full permissions of the Minecraft process. Connect only tru
 
 | Component | How |
 | --- | --- |
-| Mod | Download the new JAR from [Releases](https://github.com/MakkCH/minecraft_mcp/releases), close the game, replace the old file in `mods/` |
+| Mod | Download the new JAR from [Releases](https://github.com/klikli-dev/minecraft_mcp/releases), close the game, replace the old file in `mods/` |
 | MCP server (npm) | With `@latest`, restart the MCP connection. If pinned, change the version number in your configuration first |
 | Skill | `npx skills update minecraft-mcp -g` (use `-p` for a project-level install) |
 | Archive | Replace the extracted folder and restart the MCP connection |

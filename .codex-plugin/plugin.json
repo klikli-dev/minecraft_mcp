@@ -1,8 +1,9 @@
 {
   "name": "minecraft-mcp",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "Control your Minecraft client with JsMacrosCE scripts, screenshots and player takeover. Includes the MCP server and companion Skill.",
   "author": {"name": "Mak", "url": "https://github.com/MakkCH"},
+  "repository": "https://github.com/klikli-dev/minecraft_mcp",
   "license": "MIT",
   "keywords": ["minecraft", "jsmacros", "mcp", "automation"],
   "skills": "./skills/",

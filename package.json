@@ -1,6 +1,6 @@
 {
-  "name": "@makkch/minecraft-mcp",
-  "version": "0.5.1",
+  "name": "@klikli-dev/minecraft-mcp",
+  "version": "0.6.0",
   "author": {
     "name": "Mak",
     "url": "https://github.com/MakkCH"
@@ -24,7 +24,9 @@
   },
   "scripts": {
     "start": "node src/server.mjs",
+    "prepublishOnly": "npm test && npm run test:multi",
     "test": "node --test tests/protocol.test.mjs",
+    "test:multi": "node --test tests/multi-instance.test.mjs",
     "test:runtime": "node --test tests/runtime.test.mjs",
     "test:mod": "node --test tests/mod.test.mjs",
     "test:live": "node --test tests/live.test.mjs",
@@ -42,10 +44,14 @@
     "minecraft-mcp": "src/server.mjs"
   },
   "description": "Let your coding agent control your Minecraft client.",
-  "mcpName": "io.github.MakkCH/minecraft-mcp",
+  "mcpName": "io.github.klikli-dev/minecraft-mcp",
+  "homepage": "https://github.com/klikli-dev/minecraft_mcp#readme",
+  "bugs": {
+    "url": "https://github.com/klikli-dev/minecraft_mcp/issues"
+  },
   "repository": {
     "type": "git",
-    "url": "https://github.com/MakkCH/minecraft_mcp.git"
+    "url": "https://github.com/klikli-dev/minecraft_mcp.git"
   },
   "publishConfig": {
     "access": "public"
